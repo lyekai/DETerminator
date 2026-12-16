@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8"/>
+        <meta content="width=device-width,initial-scale=1" name="viewport"/>
+        <title>DETerminator Determinant Duel</title>
+        <style>
+            * {
+                box-sizing: border-box;
+            }
+
+            body {
+                margin: 0;
+                color: #eaf5ff;
+                background: #080e20;
+                font-family: system-ui,sans-serif;
+                min-height: 100dvh;
+                isolation: isolate;
+            }
+
+            button,input {
+                font: inherit;
+            }
+
+            button {
+                cursor: pointer;
+                color: inherit;
+            }
+
+            button:disabled {
+                opacity: .4;
+                cursor: default;
+            }
+
+            #space {
+                position: fixed;
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                z-index: -1;
+            }
+
+            body:before {
+                content: '';
+                position: fixed;
+                inset: 0;
+                background: radial-gradient(ellipse at 50% 45%,#163a5766,transparent 65%);
+                z-index: -1;
+            }
+
+            .screen {
+                min-height: 100dvh;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                padding: 24px;
+            }
+
+            .hidden {
+                display: none!important;
+            }
+
+            .eyebrow {
+                letter-spacing: .35em;
+                color: #70d9ef;
+                font-size: 12px;
+            }
+
+            h1 {
+                font-size: clamp(40px,8vw,100px);
+                letter-spacing: -.065em;
+                margin: 12px 0;
+                text-shadow: 0 0 45px #43c9ff55;
+            }
+
+            h1 em {
+                font-style: normal;
+                color: #72e4ff;
+            }
+
+            h2 {
+                font-size: 30px;
+            }
+
+            .subtitle {
+                color: #9db4cb;
+                letter-spacing: .35em;
+            }
+
+            .menu {
+                display: flex;
+                gap: 18px;
+                margin: 40px 0;
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+
+            .tile {
+                width: 200px;
+                min-height: 150px;
+                border: 1px solid #47728b;
+                background: linear-gradient(145deg,#18304cdd,#0b1529dd);
+                border-radius: 18px;
+                padding: 20px;
+                box-shadow: 0 12px 30px #0005;
+                transition: .2s;
+            }
+
+            .tile:hover:not(:disabled) {
+                transform: translateY(-5px);
+                border-color: #75e7ff;
+                box-shadow: 0 0 25px #4bdfff33;
+            }
+
+            .tile svg {
+                width: 48px;
+                height: 48px;
+                display: block;
+                margin: 0 auto 14px;
+                stroke: #8eeaff;
+                fill: none;
+                stroke-width: 1.6;
+            }
+
+            .tile strong {
+                display: block;
+                font-size: 22px;
+            }
+
+            .tile small {
+                color: #9eb6ca;
+                display: block;
+                margin-top: 8px;
+            }
+
+            .btn {
+                border: 1px solid #47728b;
+                background: #152a43;
+                border-radius: 10px;
+                padding: 10px 18px;
+            }
+
+            .primary {
+                background: #1b617c;
+                border-color: #76d9ed;
+            }
+
+            .muted {
+                color: #9bb0c5;
+                font-size: 13px;
+            }
+
+            .game {
+                max-width: 1200px;
+                margin: auto;
+                padding: 12px 20px;
+                min-height: 100dvh;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .bar {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+            }
+
+            .brand {
+                font-weight: 900;
+                letter-spacing: -.04em;
+                font-size: 22px;
+            }
+
+            .arena {
+                position: relative;
+                display: grid;
+                grid-template-columns: 1fr 2fr 1fr;
+                grid-template-rows: 105px 190px;
+                align-items: center;
+                justify-items: center;
+                border: 1px solid #456e884d;
+                border-radius: 30px;
+                background: radial-gradient(ellipse,#153d4c88,#07132488);
+                box-shadow: inset 0 0 50px #0005;
+                min-height: 300px;
+            }
+
+            .bot {
+                text-align: center;
+                padding: 8px;
+                border: 1px solid transparent;
+                border-radius: 15px;
+                min-width: 90px;
+            }
+
+            .bot.active {
+                border-color: #73e6ff;
+                box-shadow: 0 0 20px #4de6ff44;
+            }
+
+            .avatar {
+                display: inline-grid;
+                place-items: center;
+                width: 35px;
+                height: 35px;
+                border: 1px solid #6894ae;
+                border-radius: 50%;
+                background: #17334d;
+                color: #a8e8ff;
+                font-weight: 800;
+            }
+
+            .backs {
+                height: 36px;
+                display: flex;
+                justify-content: center;
+                margin: 5px;
+            }
+
+            .mini {
+                width: 23px;
+                height: 33px;
+                background: linear-gradient(135deg,#182235,#060910);
+                border: 2px solid #e8edf0;
+                border-radius: 4px;
+                margin-left: -12px;
+                transform: rotate(-5deg);
+            }
+
+            .mini:first-child {
+                margin-left: 0;
+            }
+
+            .top {
+                grid-column: 2;
+                grid-row: 1;
+            }
+
+            .left {
+                grid-column: 1;
+                grid-row: 2;
+            }
+
+            .right {
+                grid-column: 3;
+                grid-row: 2;
+            }
+
+            .center {
+                grid-column: 2;
+                grid-row: 2;
+                display: flex;
+                gap: 20px;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .pile {
+                text-align: center;
+            }
+
+            .pile small {
+                display: block;
+                margin-top: 6px;
+                color: #b8d0e2;
+            }
+
+            .card {
+                --c: #cf2435;
+                position: relative;
+                width: 112px;
+                height: 166px;
+                border: 5px solid #f9f7ed;
+                border-radius: 12px;
+                background: var(--c);
+                box-shadow: 0 5px 12px #0009,inset 0 0 0 1px #0004;
+                overflow: hidden;
+                flex: none;
+                color: #111;
+                display: grid;
+                place-items: center;
+                padding: 0;
+                isolation: isolate;
+            }
+
+            .card:before {
+                content: '';
+                position: absolute;
+                width: 83%;
+                height: 83%;
+                background: #fffdf5;
+                border-radius: 50%;
+                transform: rotate(29deg);
+                z-index: -1;
+                box-shadow: 0 0 0 1px #0001;
+            }
+
+            .card:after {
+                content: '';
+                position: absolute;
+                inset: 0;
+                background: linear-gradient(135deg,#ffffff25,transparent 45%,#0002);
+                pointer-events: none;
+            }
+
+            .corner {
+                position: absolute;
+                top: 3px;
+                left: 5px;
+                color: white;
+                font-size: 13px;
+                font-weight: 900;
+                text-shadow: 1px 1px #000;
+            }
+
+            .corner.bottom {
+                top: auto;
+                left: auto;
+                bottom: 3px;
+                right: 5px;
+                transform: rotate(180deg);
+            }
+
+            .matrix {
+                display: grid;
+                grid-template-columns: repeat(var(--n),1fr);
+                gap: 3px 5px;
+                padding: 3px 5px;
+                border-left: 2px solid #151b24;
+                border-right: 2px solid #151b24;
+                font-weight: 800;
+                font-size: var(--fs);
+                font-variant-numeric: tabular-nums;
+                line-height: 1.15;
+                text-align: center;
+            }
+
+            .symbol {
+                font-size: 49px;
+                font-weight: 1000;
+                color: var(--c);
+                -webkit-text-stroke: 1px #202020;
+                line-height: 1;
+            }
+
+            .wild .symbol {
+                background: conic-gradient(#e9bc12 0 25%,#17834c 25% 50%,#087ab8 50% 75%,#d82d38 75%);
+                border-radius: 50%;
+                width: 58px;
+                height: 58px;
+                color: white;
+                display: grid;
+                place-items: center;
+                font-size: 32px;
+            }
+
+            .back {
+                --c: #10131e;
+            }
+
+            .back:before {
+                background: linear-gradient(140deg,#e64b38,#8e1529);
+            }
+
+            .back b {
+                font-size: 27px;
+                transform: rotate(-24deg);
+                color: #ffe177;
+                text-shadow: 2px 2px #111;
+            }
+
+            .hand {
+                display: flex;
+                gap: 9px;
+                overflow-x: auto;
+                padding: 14px 8px 18px;
+                min-height: 190px;
+                align-items: center;
+                justify-content: safe center;
+            }
+
+            .hand .card {
+                transition: transform .15s;
+            }
+
+            .hand .card:hover:not(:disabled) {
+                transform: translateY(-9px);
+            }
+
+            .hand .card:disabled {
+                opacity: 1;
+                cursor: default;
+            }
+
+            .hand .card.selected {
+                outline: 3px solid #7eeaff;
+                transform: translateY(-8px);
+            }
+
+            .status {
+                text-align: center;
+                min-height: 48px;
+                padding: 8px;
+                color: #d4e8f7;
+            }
+
+            .controls {
+                display: flex;
+                justify-content: center;
+                gap: 10px;
+                flex-wrap: wrap;
+            }
+
+            .log {
+                font-size: 12px;
+                color: #9eb7cb;
+                text-align: center;
+                min-height: 18px;
+            }
+
+            .dot {
+                display: inline-block;
+                width: 12px;
+                height: 12px;
+                border-radius: 50%;
+                vertical-align: middle;
+                margin: 0 5px;
+                border: 1px solid white;
+            }
+
+            .overlay {
+                position: fixed;
+                inset: 0;
+                background: #020714bb;
+                display: grid;
+                place-items: center;
+                z-index: 10;
+                padding: 16px;
+                backdrop-filter: blur(7px);
+            }
+
+            .dialog {
+                background: #111e33;
+                border: 1px solid #4b7895;
+                border-radius: 20px;
+                padding: 24px;
+                width: min(460px,100%);
+                max-height: 90dvh;
+                overflow: auto;
+                box-shadow: 0 20px 80px #0009;
+                text-align: center;
+            }
+
+            .dialog p {
+                line-height: 1.65;
+            }
+
+            .dialog input {
+                width: 100%;
+                padding: 12px;
+                background: #071324;
+                color: white;
+                border: 1px solid #547e9b;
+                border-radius: 8px;
+                text-align: center;
+                font-size: 24px;
+                margin: 10px 0;
+            }
+
+            .dialog .card {
+                margin: 10px auto;
+            }
+
+            .colors {
+                display: flex;
+                justify-content: center;
+                gap: 10px;
+            }
+
+            .colors button {
+                width: 50px;
+                height: 50px;
+                border: 3px solid white;
+                border-radius: 12px;
+            }
+
+            .rules {
+                text-align: left;
+                line-height: 1.7;
+            }
+
+            .rules li {
+                margin: 7px 0;
+            }
+
+            @media(max-width:600px) {
+                .screen {
+                    padding: 15px;
+                }
+                .menu {
+                    gap: 8px;
+                    width: 100%;
+                }
+                .tile {
+                    width: calc((100% - 16px)/3);
+                    min-height: 120px;
+                    padding: 10px 3px;
+                }
+                .tile strong {
+                    font-size: 15px;
+                }
+                .tile small {
+                    font-size: 10px;
+                }
+                .tile svg {
+                    width: 34px;
+                    height: 34px;
+                }
+                .game {
+                    padding: 8px;
+                }
+                .arena {
+                    grid-template-columns: 1fr 2fr 1fr;
+                    grid-template-rows: 90px 155px;
+                    min-height: 245px;
+                    border-radius: 18px;
+                }
+                .center {
+                    gap: 8px;
+                }
+                .card {
+                    width: 85px;
+                    height: 126px;
+                    border-width: 4px;
+                    border-radius: 9px;
+                }
+                .matrix {
+                    gap: 2px 3px;
+                    font-size: calc(var(--fs)*.77);
+                    padding: 2px 3px;
+                }
+                .symbol {
+                    font-size: 36px;
+                }
+                .hand {
+                    min-height: 150px;
+                    gap: 7px;
+                }
+                .bot {
+                    min-width: 55px;
+                    padding: 3px;
+                    font-size: 12px;
+                }
+                .mini {
+                    width: 17px;
+                    height: 25px;
+                    margin-left: -10px;
+                }
+                .brand {
+                    font-size: 17px;
+                }
+                .btn {
+                    padding: 8px 12px;
+                }
+                .corner {
+                    font-size: 10px;
+                }
+                .pile small {
+                    font-size: 11px;
+                }
+            }
+            /* V1.1: Arena and opponents */
+            .arena {
+                grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+                grid-template-rows: 190px minmax(205px, 1fr);
+                flex: 1 0 auto;
+                min-height: 410px;
+                background: radial-gradient(ellipse, #153d4c55, #07132444);
+            }
+
+            .bot {
+                width: min(100%, 180px);
+                min-width: 0;
+                padding: 8px 3px;
+            }
+
+            .avatar {
+                position: relative;
+                width: 76px;
+                height: 76px;
+                overflow: hidden;
+                border: 2px solid #6894ae;
+                box-shadow: 0 4px 15px #0008;
+            }
+
+            .avatar img {
+                position: absolute;
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+            }
+
+            .bot.active .avatar {
+                border-color: #a5f5ff;
+                box-shadow: 0 0 18px #55dfff;
+            }
+
+            .bot .backs {
+                margin: 4px auto;
+                max-width: 100%;
+            }
+
+            .hand {
+                min-height: 0;
+                padding: 10px 6px;
+                flex-shrink: 0;
+            }
+
+            .hand .card {
+                width: 96px;
+                height: 142px;
+            }
+
+            .hand .matrix {
+                font-size: calc(var(--fs) * .85);
+                gap: 2px 3px;
+            }
+
+            .status {
+                min-height: 30px;
+                padding: 3px;
+            }
+
+            .flight {
+                position: fixed;
+                z-index: 8;
+                pointer-events: none;
+                margin: 0;
+                transform-origin: center;
+                will-change: transform;
+            }
+
+            @media (max-width: 600px) {
+                .game { gap: 6px; }
+                .arena {
+                    grid-template-columns: repeat(3, minmax(0, 1fr));
+                    grid-template-rows: 146px minmax(160px, 1fr);
+                    min-height: 310px;
+                    padding: 4px;
+                }
+                .left { grid-column: 1; grid-row: 1; }
+                .right { grid-column: 3; grid-row: 1; }
+                .center { grid-column: 1 / -1; grid-row: 2; gap: 20px; }
+                .avatar { width: 54px; height: 54px; }
+                .bot .backs { height: 26px; }
+                .hand .card { width: 80px; height: 118px; }
+                .hand .matrix { font-size: calc(var(--fs) * .70); gap: 2px; }
+                .hand { padding: 10px 4px; }
+            }
+        
+            .bot { min-width: 0; }
+            .bot > div:not(.backs) { max-width: 100%; overflow-wrap: anywhere; line-height: 1.2; }
+            .tile strong { overflow-wrap: anywhere; }
+        </style>
+    </head>
+
+    <body>
+        <canvas id="space"></canvas>
+
+        <section class="screen" id="home">
+            <div class="eyebrow">LINEAR ALGEBRA / CARD ARENA</div>
+            <h1><em>DET</em>erminator</h1>
+            <div class="subtitle">Determinant Duel</div>
+            <div class="menu">
+                <button class="tile" onclick="show('levels')"><svg viewbox="0 0 48 48"><circle cx="24" cy="14" r="7"></circle><path d="M10 39v-5a14 14 0 0 1 28 0v5z"></path></svg><strong>Single Player</strong><small>SOLO ARENA</small></button>
+                <button class="tile" onclick="onlineLobby()"><svg viewbox="0 0 48 48"><circle cx="17" cy="15" r="6"></circle><circle cx="33" cy="15" r="6"></circle><path d="M4 38v-5a13 13 0 0 1 26 0v5zM31 24q13 0 13 14H33"></path></svg><strong>Multiplayer</strong><small>ONLINE ARENA</small></button>
+                <button class="tile" onclick="rules()"><svg viewbox="0 0 48 48"><path d="M24 10Q12 3 5 9v29q10-5 19 1 9-6 19-1V9q-7-6-19 1v29M11 16l7 2m-7 6 7 2m12-8 7-2m-7 10 7-2"></path></svg><strong>Rules</strong><small>HOW TO PLAY</small></button>
+            </div>
+            <div class="muted">Independent educational game prototype · Not an official UNO product</div>
+        </section>
+
+        <section class="screen hidden" id="levels">
+            <div class="eyebrow">SELECT DIFFICULTY</div>
+            <h2>Select Difficulty</h2>
+            <div class="menu">
+                <button class="tile" onclick="start(0)"><strong>Easy</strong><small>2×2 / triangular 3×3</small></button>
+                <button class="tile" onclick="start(1)"><strong>Hard</strong><small>3×3 simplification / expansion</small></button>
+                <button class="tile" onclick="start(2)"><strong>Expert</strong><small>3×3 / 4×4 expansion</small></button>
+            </div>
+            <button class="btn" onclick="show('home')">Main Menu</button>
+        </section>
+
+        <main class="game hidden" id="game">
+            <div class="bar">
+                <span class="brand">DETerminator</span>
+                <span class="muted" id="mode"></span><strong id="clock" aria-live="off"></strong>
+                <button class="btn" onclick="leave()">⌂ Leave</button>
+            </div>
+            <div class="arena">
+                <div class="bot top" id="bot2"></div>
+                <div class="bot left" id="bot1"></div>
+                <div class="center">
+                    <div class="pile">
+                        <button class="card back" onclick="pass()"><b>DET</b></button>
+                        <small id="deckCount"></small>
+                    </div>
+                    <div class="pile">
+                        <div id="discard"></div>
+                        <small id="match"></small>
+                    </div>
+                </div>
+                <div class="bot right" id="bot3"></div>
+            </div>
+            <div aria-live="polite" class="status" id="status"></div>
+            <div class="controls">
+                <button class="btn primary" id="skip" onclick="pass()">Pass + Draw One</button>
+                <button class="btn" onclick="rules()">Rules</button>
+            </div>
+            <div class="bar">
+                <strong>Your Hand <span id="count"></span></strong>
+                <span class="muted" id="direction"></span>
+            </div>
+            <div class="hand" id="hand"></div>
+            <div class="log" id="log"></div>
+        </main>
+
+        <div class="overlay hidden" id="overlay">
+            <div class="dialog" id="dialog"></div>
+        </div>
+
+        <script>
+            const $ = id => document.getElementById(id), colors = ['#d72b38', '#e5b900', '#087fbe', '#13864e'], names = ['Red', 'Yellow', 'Blue', 'Green'], labels = { skip: '⊘', reverse: '⇄', draw2: '+2', wild: '✦', draw4: '+4' }, cn = { skip: 'Skip', reverse: 'Reverse', draw2: 'Draw Two', wild: 'Wild', draw4: 'Wild Draw Four' };
+            let deck = [], discard = [], hands = [], finished = [], turn = 0, dir = 1, activeColor = 0, level = 0, running = false, busy = false, epoch = 0, timer = null, modal = false, message = '', selected = null;
+            const rand = n => Math.floor(Math.random() * n), pick = a => a[rand(a.length)], shuffle = a => { for (let i = a.length - 1; i > 0; i--) {
+                let j = rand(i + 1);
+                [a[i], a[j]] = [a[j], a[i]];
+            } return a; };
+
+            function det(a) { if (a.length === 1)
+                return a[0][0]; return a[0].reduce((s, x, j) => s + (-1) ** j * x * det(a.slice(1).map(r => r.filter((_, k) => k !== j))), 0); }
+
+            function transpose(a) { return a[0].map((_, i) => a.map(r => r[i])); }
+
+            function mix(a, i, j, k) { a[i] = a[i].map((x, c) => x + k * a[j][c]); return a; }
+
+            function matrix(v, l) { for (let tries = 0; tries < 1000; tries++) {
+                let a, t = rand(3);
+                if (l === 0 && t === 0) {
+                    let x = rand(5) - 2, y = rand(5) - 2;
+                    a = [[1, x], [y, v + x * y]];
+                    if (rand(2))
+                        a = transpose(a);
+                    if (rand(2))
+                        a = a.reverse().map(r => r.slice().reverse());
+                }
+                else if (l === 0) {
+                    let f = Array.from({ length: 10 }, (_, i) => i + 1).filter(i => v % i === 0 && i <= 3 && v / i <= 9);
+                    let d = v === 0 ? shuffle([0, 1, 1]) : shuffle([1, pick(f), 1]);
+                    if (v !== 0) {
+                        let p = d.reduce((s, x) => s * x, 1);
+                        d[d.indexOf(1)] = v / p;
+                    }
+                    a = d.map((x, i) => d.map((_, j) => i === j ? x : j > i && t === 2 ? rand(5) - 2 : 0));
+                    if (rand(2))
+                        a = transpose(a);
+                }
+                else {
+                    a = [[1, rand(5) - 2, rand(5) - 2], [0, 1, rand(5) - 2], [0, 0, v]];
+                    if (l === 1 && t === 0) {
+                        mix(a, 2, 0, pick([-1, 1]));
+                        mix(a, 1, 0, pick([-1, 1]));
+                    }
+                    else if (l === 1) {
+                        mix(a, 2, 1, pick([-1, 1]));
+                        if (t === 1)
+                            a = transpose(a);
+                    }
+                    else {
+                        for (let k = 0; k < 3; k++) {
+                            let i = rand(3), j = (i + 1 + rand(2)) % 3;
+                            mix(a, i, j, pick([-1, 1]));
+                        }
+                        if (t === 0) {
+                            a = a.map(r => [...r, rand(5) - 2]);
+                            a.push([0, 0, 0, 1]);
+                            if (rand(2))
+                                a = transpose(a);
+                            let i = rand(4);
+                            [a[0], a[i]] = [a[i], a[0]];
+                            if (i !== 0)
+                                a[0] = a[0].map(x => -x);
+                        }
+                    }
+                }
+                if (a.every(r => r.every(x => Number.isInteger(x) && Math.abs(x) <= 9)) && det(a) === v)
+                    return a;
+            } throw Error('matrix generation failed'); }
+
+            function makeDeck(l) { let a = [], id = 0; for (let c = 0; c < 4; c++) {
+                for (let v = 0; v < 10; v++)
+                    for (let k = 0; k < (v === 0 ? 1 : 2); k++)
+                        a.push({ id: id++, c, v, m: matrix(v, l), type: 'num' });
+                for (let type of ['skip', 'reverse', 'draw2'])
+                    for (let k = 0; k < 2; k++)
+                        a.push({ id: id++, c, type });
+            } for (let type of ['wild', 'draw4'])
+                for (let k = 0; k < 4; k++)
+                    a.push({ id: id++, c: -1, type }); return shuffle(a); }
+
+            function card(c, click = false) { let s = c.type === 'num' ? 'DET' : labels[c.type], inside = c.type === 'num' ? `<span class="matrix" style="--n:${c.m.length};--fs:${c.m.length === 4 ? 15 : c.m.length === 3 ? 20 : 27}px">${c.m.flat().map(x => `<span>${x}</span>`).join('')}</span>` : `<span class="symbol">${s}</span>`; return `<${click ? 'button' : 'div'} class="card ${c.c < 0 ? 'wild' : ''}" style="--c:${colors[c.c] || '#171923'}" ${click ? `onclick="choose(${c.id})" ${turn !== 0 || busy || modal ? 'disabled' : ''}` : ''} aria-label="${c.c < 0 ? '' : names[c.c] + ' '}${c.type === 'num' ? 'Determinant ' + c.m.map(r => r.join(' ')).join('; ') : cn[c.type]}"><span class="corner">${s}</span>${inside}<span class="corner bottom">${s}</span></${click ? 'button' : 'div'}>`; }
+
+            function show(id) { for (let x of ['home', 'levels', 'game'])
+                $(x).classList.toggle('hidden', x !== id); }
+
+            function openDialog(html) { modal = true; $('dialog').innerHTML = html; $('overlay').classList.remove('hidden'); if (running)
+                render(); }
+
+            function closeDialog() { modal = false; $('overlay').classList.add('hidden'); if (running) {
+                render();
+                schedule();
+            } }
+
+            function rules() { openDialog(`<h2>Game Rules</h2><div class="rules"><ol><li>Each player starts with seven cards. Match the color, determinant value, or action symbol.</li><li>For number cards, enter the correct determinant. Three wrong answers or a 45-second timeout means drawing one card and ending your turn. Discarded answers are revealed.</li><li>Skip skips the next player; Reverse changes direction; +2 and +4 make the next player draw and miss a turn. Draw penalties cannot be stacked.</li><li>Wild and Wild Draw Four let you choose a color. Play +4 only if you have no card matching the active color.</li><li>Passing draws one card and ends your turn. DET is called automatically when one card remains.</li><li>In single-player mode, bots leave after finishing. Your match ends when you finish or when all three bots finish, placing you fourth.</li></ol></div><button class="btn" onclick="closeDialog()">Back</button>`); }
+
+            function start(l) { online = null; resetClock(); clearTimeout(timer); epoch++; level = l; deck = makeDeck(l); hands = Array.from({ length: 4 }, () => Array.from({ length: 7 }, () => deck.pop())); let i = deck.findIndex(c => c.type === 'num'); discard = [deck.splice(i, 1)[0]]; activeColor = discard[0].c; finished = []; turn = 0; dir = 1; running = true; busy = false; modal = false; selected = null; message = 'Match started'; $('mode').textContent = ['Easy', 'Hard', 'Expert'][l] + ' mode'; show('game'); render(); }
+
+            function topCard() { return discard[discard.length - 1]; }
+
+            function legal(c, p) { let t = topCard(); if (c.type === 'draw4')
+                return !hands[p].some(x => x.c === activeColor); return c.c < 0 || c.c === activeColor || (c.type === 'num' && t.type === 'num' && c.v === t.v) || (c.type !== 'num' && c.type === t.type); }
+
+            function draw(p, n) { for (let i = 0; i < n; i++) {
+                if (!deck.length && discard.length > 1) {
+                    let t = discard.pop();
+                    deck = shuffle(discard);
+                    discard = [t];
+                }
+                if (deck.length)
+                    hands[p].push(deck.pop());
+            } }
+
+            function next(p) { for (let i = 0; i < 4; i++) {
+                p = (p + dir + 4) % 4;
+                if (!finished.includes(p))
+                    return p;
+            } return p; }
+
+            function name(p) { return ['You', 'Szilvia Szilágyi', 'Zsuzsanna Török', 'Attila Körei'][p]; }
+
+            function render() { if (online) return renderOnline(); for (let p = 1; p < 4; p++) {
+                let el = $('bot' + p);
+                el.classList.toggle('active', turn === p && running);
+                el.innerHTML = `<span class="avatar">${['', 'A', 'B', 'C'][p]}<img src="/static/image/player_${p}.jpg" alt="${name(p)}" onerror="this.remove()"></span><div>${name(p)}</div><div class="backs">${Array.from({ length: Math.min(9, hands[p].length) }, () => '<span class="mini"></span>').join('')}</div><span class="muted">${finished.includes(p) ? 'Rank ' + (finished.indexOf(p) + 1) + '' : hands[p].length + ' cards'}</span>`;
+            } let t = topCard(); $('discard').innerHTML = card(t); $('match').innerHTML = `<span class="dot" style="background:${colors[activeColor]}"></span>${names[activeColor]}  ${t.type === 'num' ? ' · Value ' + t.v : cn[t.type]}`; $('deckCount').textContent = 'Draw pile ' + deck.length; $('hand').innerHTML = hands[0].map(c => card(c, true)).join(''); $('count').textContent = hands[0].length + ' cards'; $('direction').textContent = dir === 1 ? 'Clockwise ↻' : 'Counterclockwise ↺'; $('status').textContent = running ? (turn === 0 ? 'Your turn. Choose a card.' : name(turn) + ' is thinking…') : 'Match complete'; $('log').textContent = message; $('skip').disabled = !running || turn !== 0 || busy || modal; }
+
+            function schedule() { if (online) return; clearTimeout(timer); if (!running || modal || busy || turn === 0)
+                return; let e = epoch; timer = setTimeout(() => { if (e !== epoch || !running || modal)
+                return; bot(); }, 850 + rand(550)); }
+
+            function advance(p) { resetClock(); turn = p; busy = false; render(); schedule(); }
+
+            function finish(rank) { running = false; clearTimeout(timer); render(); openDialog(`<div class="eyebrow">MATCH COMPLETE</div><h2>Rank ${rank}</h2><p>${rank === 1 ? 'Great job! You were the first to empty your hand.' : rank === 4 ? 'All three opponents finished before you. Try again!' : 'You successfully emptied your hand!'}</p><button class="btn primary" onclick="closeDialog();start(level)">Play Again</button> <button class="btn" onclick="closeDialog();show('home')">Main Menu</button>`); }
+
+            function play(p, c, color) { if (!running || p !== turn || !legal(c, p))
+                return; hands[p] = hands[p].filter(x => x.id !== c.id); discard.push(c); activeColor = c.c < 0 ? color : c.c; message = name(p) + (p === 0 ? ' play ' : ' plays ') + (c.type === 'num' ? 'Determinant ' + c.v : cn[c.type]); if (hands[p].length === 1)
+                message += ' · DET!'; if (!hands[p].length) {
+                finished.push(p);
+                if (p === 0) {
+                    finish(finished.length);
+                    return;
+                }
+                if (finished.length === 3) {
+                    finish(4);
+                    return;
+                }
+            } if (c.type === 'reverse')
+                dir *= -1; let q = next(p); if (c.type === 'draw2' || c.type === 'draw4') {
+                draw(q, c.type === 'draw2' ? 2 : 4);
+                message += ', ' + name(q) + ' draws penalty cards';
+                q = next(q);
+            }
+            else if (c.type === 'skip' || (c.type === 'reverse' && 4 - finished.length === 2))
+                q = next(q); advance(q); }
+
+            function choose(id) { if (online) return onlineChoose(id); if (!running || turn !== 0 || busy || modal)
+                return; let c = hands[0].find(x => x.id === id); if (!c)
+                return; selected = c; if (c.type === 'num') {
+                openDialog(`<h2>Calculate the Determinant</h2>${card(c)}<form onsubmit="event.preventDefault();confirmNum()"><input id="answer" type="number" step="1" inputmode="numeric" placeholder="0–9" required><p id="feedback" aria-live="polite"></p><button class="btn primary" type="submit">Play Card</button> <button class="btn" type="button" onclick="closeDialog()">Cancel</button></form>`);
+                $('answer').focus();
+            }
+            else if (!legal(c, 0)) {
+                message = 'This action card cannot be played now.';
+                render();
+            }
+            else if (c.c < 0) {
+                openDialog(`<h2>Choose the next color</h2><div class="colors">${colors.map((x, i) => `<button aria-label="${names[i]}" style="background:${x}" onclick="wild(${i})"></button>`).join('')}</div><p><button class="btn" onclick="closeDialog()">Cancel</button></p>`);
+            }
+            else
+                play(0, c, c.c); }
+
+            function confirmNum() { if (online) return onlineAnswer(); let c = selected, a = $('answer').value; if (a.trim() === '' || Number(a) !== c.v) {
+                wrong++;
+                if (wrong >= 3) return soloPenalty('Three incorrect answers');
+                $('feedback').textContent = `Incorrect answer. Attempts left: ${3-wrong} attempts.`;
+                return;
+            } if (!legal(c, 0)) {
+                $('feedback').textContent = 'Correct answer, but neither the color nor the value matches.';
+                return;
+            } closeDialog(); play(0, c, c.c); }
+
+            function wild(i) { if (online) return onlineMove({kind:"play", id:selected.id, color:i}); let c = selected; closeDialog(); play(0, c, i); }
+
+            function pass() { if (online) return onlineMove({kind:"pass"}); if (!running || turn !== 0 || busy || modal)
+                return; draw(0, 1); message = 'You drew one card and passed.'; advance(next(0)); }
+
+            // Card flight: animate from the opponent hand to the discard pile.
+            async function flyCard(p, c, drawing = false) {
+                if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+                const source = drawing ? document.querySelector('.pile .back') : $('bot' + p).querySelector('.backs');
+                const target = drawing ? $('bot' + p).querySelector('.backs') : $('discard').firstElementChild;
+                const from = source.getBoundingClientRect();
+                const to = target.getBoundingClientRect();
+                const wrapper = document.createElement('div');
+                wrapper.innerHTML = drawing ? '<div class="card back"><b>DET</b></div>' : card(c);
+                const el = wrapper.firstElementChild;
+                el.classList.add('flight');
+                el.style.left = `${to.left + to.width / 2 - 40}px`;
+                el.style.top = `${to.top + to.height / 2 - 60}px`;
+                el.style.width = '80px';
+                el.style.height = '120px';
+                document.body.append(el);
+
+                const dx = from.left + from.width / 2 - to.left - to.width / 2;
+                const dy = from.top + from.height / 2 - to.top - to.height / 2;
+                try {
+                    await el.animate([
+                        { transform: `translate(${dx}px, ${dy}px) scale(.32) rotate(-18deg) rotateY(85deg)` },
+                        { transform: `translate(${dx * .45}px, ${dy * .45 - 28}px) scale(.85) rotate(12deg)`, offset: .55 },
+                        { transform: 'translate(0, 0) scale(1.08) rotate(-3deg)', offset: .85 },
+                        { transform: 'translate(0, 0) scale(1)' }
+                    ], { duration: 550, easing: 'ease-in-out' }).finished;
+                } finally {
+                    el.remove();
+                }
+            }
+
+            async function bot() {
+                const p = turn;
+                const e = epoch;
+                const opts = hands[p].filter(c => legal(c, p));
+                const passing = !opts.length || Math.random() < .22;
+                const normal = opts.filter(c => c.type === 'num');
+                const c = passing ? null : pick(normal.length && Math.random() < .8 ? normal : opts);
+                busy = true;
+                message = name(p) + (passing ? ' is drawing…' : ' is playing…');
+                render();
+                try {
+                    await flyCard(p, c, passing);
+                } catch (error) {
+                    console.warn('Card animation did not complete', error);
+                }
+                if (e !== epoch || !running) return;
+                busy = false;
+                if (modal) return;
+                if (passing) {
+                    draw(p, 1);
+                    message = name(p) + ' draws and passes';
+                    advance(next(p));
+                } else {
+                    play(p, c, rand(4));
+                }
+            }
+
+            function leave() { if (online) return onlineLeave(); openDialog('<h2>Leave the match?</h2><p>Progress in this match will be lost.</p><button class="btn" onclick="running=false;epoch++;clearTimeout(timer);closeDialog();show(\'home\')">Leave</button> <button class="btn primary" onclick="closeDialog()">Continue</button>'); }
+
+            // Sci-fi background: continuous energy particles along paths, without lightning.
+            const canvas = $('space');
+            const ctx = canvas.getContext('2d');
+            const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+            let W, H, tracks = [];
+
+            function resize() {
+                W = canvas.width = innerWidth;
+                H = canvas.height = innerHeight;
+                tracks = Array.from({ length: 19 }, (_, i) => {
+                    const y = H * (i + .5) / 19;
+                    const bend = W * (.18 + Math.random() * .48);
+                    const rise = (i % 2 ? 1 : -1) * H * .075;
+                    const points = [[-60, y], [bend, y], [bend + Math.abs(rise), y + rise], [W + 60, y + rise]];
+                    const lengths = points.slice(1).map((p, j) => Math.hypot(p[0] - points[j][0], p[1] - points[j][1]));
+                    return { points, lengths, total: lengths.reduce((a, b) => a + b, 0), phase: Math.random(), speed: 55 + Math.random() * 95, hue: i % 3 ? 190 : 265, reverse: i % 2 };
+                });
+            }
+
+            function pointAt(track, distance) {
+                for (let i = 0; i < track.lengths.length; i++) {
+                    const length = track.lengths[i];
+                    if (distance <= length) {
+                        const a = track.points[i], b = track.points[i + 1];
+                        const t = distance / length;
+                        return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+                    }
+                    distance -= length;
+                }
+                return track.points.at(-1);
+            }
+
+            function animate(time = 0) {
+                ctx.clearRect(0, 0, W, H);
+                for (const track of tracks) {
+                    ctx.beginPath();
+                    track.points.forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p));
+                    ctx.strokeStyle = `hsla(${track.hue}, 85%, 60%, .15)`;
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                    const head = (track.phase * track.total + time / 1000 * track.speed) % track.total;
+                    for (let j = 0; j < 24; j++) {
+                        const d = head - j * 4;
+                        if (d < 0) continue;
+                        const p = pointAt(track, track.reverse ? track.total - d : d);
+                        ctx.fillStyle = `hsla(${track.hue}, 95%, 72%, ${.75 * (1 - j / 24)})`;
+                        ctx.shadowColor = `hsl(${track.hue}, 95%, 65%)`;
+                        ctx.shadowBlur = j < 4 ? 12 : 3;
+                        ctx.beginPath();
+                        ctx.arc(p[0], p[1], j === 0 ? 2.5 : 1.5, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.shadowBlur = 0;
+                }
+                if (!reducedMotion.matches) requestAnimationFrame(animate);
+            }
+
+            addEventListener('resize', () => {
+                resize();
+                if (reducedMotion.matches) animate();
+            });
+            resize();
+            animate();
+        </script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="multiplayer.js"></script>
+</body>
+</html>
