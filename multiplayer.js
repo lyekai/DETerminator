@@ -1,6 +1,35 @@
 // Turn timer shared by solo and online modes.
 let online = null, wrong = 0, deadline = 0, offset = 0;
 let db, uid, roomRef, pending = false;
+let joining = false, heartbeat = null;
+const LEASE_MS = 90000;
+const HEARTBEAT_MS = 15000;
+function livePlayer(p, time) {
+    return typeof p?.lastSeen === 'number' && p.lastSeen > time - LEASE_MS;
+}
+function pruneWaiting(s, time) {
+    if (!s || s.status !== 'waiting') return s;
+    for (const [id, p] of Object.entries(s.players || {})) {
+        if (!livePlayer(p, time)) delete s.players[id];
+    }
+    const ids = Object.keys(s.players || {});
+    if (!ids.length) return null;
+    if (!s.players[s.host]) s.host = ids[0];
+    return s;
+}
+function stopHeartbeat() { clearInterval(heartbeat); heartbeat = null; }
+function startHeartbeat() {
+    stopHeartbeat();
+    heartbeat = setInterval(() => {
+        if (!online || online.state?.status !== 'waiting' || !roomRef) return;
+        const ref = roomRef;
+        ref.transaction(s => {
+            if (!s || s.status !== 'waiting' || !s.players?.[uid]) return;
+            s.players[uid].lastSeen = now();
+            return pruneWaiting(s, now());
+        }, undefined, false).catch(console.warn);
+    }, HEARTBEAT_MS);
+}
 const difficultyNames = ['Easy', 'Hard', 'Expert'];
 const now = () => Date.now() + offset;
 const esc = s => String(s).replace(/[&<>"']/g, x => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
@@ -34,7 +63,11 @@ setInterval(() => {
 async function connectFirebase() {
     if (db && uid) return;
     if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-    await firebase.auth().signInAnonymously();
+    await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+    await new Promise((resolve, reject) => {
+        const off = firebase.auth().onAuthStateChanged(() => { off(); resolve(); }, reject);
+    });
+    if (!firebase.auth().currentUser) await firebase.auth().signInAnonymously();
     uid = firebase.auth().currentUser.uid;
     db = firebase.database();
     db.ref('.info/serverTimeOffset').on('value', snap => offset = snap.val() || 0);
@@ -82,15 +115,19 @@ function onlineLobby() {
 }
 
 async function joinOnline(mode) {
-    if (pending) return;
+    if (pending || joining || online) return;
     const player = $('playerName').value.trim();
     const l = Number($('onlineLevel').value);
     let code = $('roomCode').value.trim();
     if (!player) return $('onlineError').textContent = 'Enter your name.';
+    joining = true;
     pending = true;
+    const controls = [...document.querySelectorAll('#overlay button, #overlay input')];
+    controls.forEach(el => el.disabled = true);
+    $('onlineError').textContent = 'Connecting… Please wait.';
     try {
         await connectFirebase();
-        const pool = db.ref('rooms/' + l);
+        const pool = db.ref('rooms_en/' + l);
         // Keep the room listener active until the transaction completes to avoid an initially null cache.
         async function tryJoin(code) {
             const ref = pool.child(code);
@@ -100,10 +137,13 @@ async function joinOnline(mode) {
                 const snapshot = await ref.get();
                 if (!snapshot.exists()) return false;
                 const result = await ref.transaction(state => {
-                    if (!state) return null;
+                    if (!state) return;
                     if (state.status !== 'waiting') return;
+                    const time = now();
+                    state = pruneWaiting(state, time);
+                    if (!state) return {status:'waiting', host:uid, players:{[uid]:{name:player,lastSeen:time}}, revision:0};
                     if (Object.keys(state.players || {}).length >= 4 && !state.players[uid]) return;
-                    state.players[uid] = {name: player};
+                    state.players[uid] = {name: player, lastSeen:time};
                     return state;
                 }, undefined, false);
                 return result.committed && result.snapshot.child('players').child(uid).exists();
@@ -117,7 +157,7 @@ async function joinOnline(mode) {
                 const candidate = String(100000 + rand(900000));
                 const result = await pool.child(candidate).transaction(state => {
                     if (state) return;
-                    return {status: 'waiting', host: uid, players: {[uid]: {name: player}}, revision: 0};
+                    return {status: 'waiting', host: uid, players: {[uid]: {name: player, lastSeen:now()}}, revision: 0};
                 }, undefined, false);
                 if (result.committed) return candidate;
             }
@@ -128,7 +168,7 @@ async function joinOnline(mode) {
             const snapshot = await pool.orderByChild('status').equalTo('waiting').limitToFirst(30).get();
             code = '';
             for (const [candidate, state] of Object.entries(snapshot.val() || {})) {
-                if (Object.keys(state.players || {}).length >= 4 && !state.players[uid]) continue;
+                if (Object.entries(state.players || {}).filter(([id,p]) => livePlayer(p,now()) && id!==uid).length >= 4) continue;
                 if (await tryJoin(candidate)) {
                     code = candidate;
                     break;
@@ -144,11 +184,12 @@ async function joinOnline(mode) {
         online = {l, code, state:null};
         roomRef = pool.child(code);
         roomRef.on('value', receiveRoom, e => onlineNotice(e.message));
+        startHeartbeat();
     } catch (e) {
         console.error('Firebase join:', e);
         if ($('onlineError')) $('onlineError').textContent = (e.code ? e.code + ': ' : '') + e.message;
     }
-    finally { pending = false; }
+    finally { pending = false; joining = false; controls.forEach(el => el.disabled = false); }
 }
 
 function receiveRoom(snap) {
@@ -158,13 +199,14 @@ function receiveRoom(snap) {
     const previous = online.state;
     online.state = s;
     if (s.status === 'waiting') {
-        const ids = Object.keys(s.players);
+        const ids = Object.keys(s.players).filter(id => livePlayer(s.players[id],now()));
         openDialog(`<h2>Room ${online.code}</h2><p>${difficultyNames[online.l]} · ${ids.length}/4 players</p>
             ${ids.map(id => `<p>${esc(s.players[id].name)} ${id===s.host?'(Host)':''}</p>`).join('')}
             ${s.host===uid?`<button class="btn primary" ${ids.length<2?'disabled':''} onclick="startOnline()">Start Match</button>`:'<p>Waiting for the host</p>'}
             <button class="btn" onclick="onlineLeave()">Leave Room</button>`);
         return;
     }
+    stopHeartbeat();
     if (s.status === 'ended') {
         running = false;
         openDialog(`<h2>Match complete</h2>${(s.ranks||[]).map((id,i)=>`<p>Rank ${i+1}: ${esc(s.players[id].name)}</p>`).join('')}<button class="btn" onclick="onlineExit()">Main Menu</button>`);
@@ -191,6 +233,8 @@ async function startOnline() {
     try {
         await roomRef.transaction(s => {
             if (!s || s.status !== 'waiting' || s.host !== uid) return;
+            s = pruneWaiting(s,now());
+            if (!s || s.host !== uid) return;
             const ids = Object.keys(s.players);
             if (ids.length < 2 || ids.length > 4) return;
             const d = cards.slice();
@@ -374,6 +418,7 @@ async function onlineConfirmLeave() {
 }
 
 function onlineExit() {
+    stopHeartbeat();
     if(roomRef) roomRef.off();
     online=null; roomRef=null; running=false; busy=false;
     for(let i=1;i<=3;i++) $('bot'+i).style.visibility='visible';
