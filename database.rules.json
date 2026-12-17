@@ -18,6 +18,23 @@
                     }
                 }
             }
+        },
+        "rooms_en": {
+            "$level": {
+                ".read": "auth != null && ($level === '0' || $level === '1' || $level === '2')",
+                ".indexOn": [
+                    "status"
+                ],
+                "$room": {
+                    ".write": "auth != null && ($level === '0' || $level === '1' || $level === '2') && ((!data.exists() && newData.child('host').val() === auth.uid && newData.child('players').child(auth.uid).exists() && newData.child('status').val() === 'waiting') || data.child('players').child(auth.uid).exists() || (data.child('status').val() === 'waiting' && newData.child('status').val() === 'waiting' && (newData.child('host').val() === data.child('host').val() || !data.child('players').child(data.child('host').val()).child('lastSeen').exists() || data.child('players').child(data.child('host').val()).child('lastSeen').val() <= now - 90000) && newData.child('players').child(auth.uid).exists()))",
+                    ".validate": "newData.hasChildren(['status', 'host', 'players']) && (newData.child('status').val() === 'waiting' || newData.child('status').val() === 'playing' || newData.child('status').val() === 'ended')",
+                    "players": {
+                        "$uid": {
+                            ".validate": "newData.hasChildren(['name']) && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 16"
+                        }
+                    }
+                }
+            }
         }
     }
 }
