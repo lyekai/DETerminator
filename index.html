@@ -665,6 +665,146 @@
             .bot { min-width: 0; }
             .bot > div:not(.backs) { max-width: 100%; overflow-wrap: anywhere; line-height: 1.2; }
             .tile strong { overflow-wrap: anywhere; }
+
+            /* Stable HUD and mobile touch feedback (English UI revision). */
+            button, [onclick], input {
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            button:focus:not(:focus-visible) {
+                outline: none;
+            }
+
+            #game > .bar:first-child {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 180px auto;
+                grid-template-rows: minmax(40px, auto);
+            }
+
+            #clock {
+                display: block;
+                width: 100%;
+                min-width: 0;
+                line-height: 1.3;
+                text-align: center;
+                white-space: nowrap;
+                font-size: 13px;
+                font-variant-numeric: tabular-nums;
+            }
+
+            #status, #log {
+                flex: 0 0 auto;
+                height: 2.8em;
+                min-height: 2.8em;
+                line-height: 1.25;
+                overflow: auto;
+                overflow-wrap: anywhere;
+                scrollbar-width: none;
+            }
+
+            #feedback, #onlineColorFeedback {
+                height: 3.3em;
+                min-height: 3.3em;
+                margin: 8px 0;
+                overflow: auto;
+                overflow-wrap: anywhere;
+            }
+
+            @media (hover: none) and (pointer: coarse) {
+                .tile:hover:not(:disabled), .hand .card:hover:not(:disabled) {
+                    transform: none;
+                }
+            }
+
+            @media (max-width: 600px) {
+                #game > .bar:first-child {
+                    grid-template-columns: minmax(0, 1fr) auto;
+                    grid-template-rows: 36px 34px;
+                    gap: 2px 8px;
+                }
+                #game > .bar:first-child .brand { grid-area: 1 / 1; }
+                #game > .bar:first-child > button { grid-area: 1 / 2; }
+                #mode { grid-area: 2 / 1; font-size: 11px; overflow-wrap: anywhere; }
+                #clock { grid-area: 2 / 2; width: 145px; font-size: 12px; }
+            }
+
+            /* Fixed viewport: only the hand and dialog content may scroll. */
+            html, body {
+                width: 100%; height: 100%; margin: 0;
+                overflow: hidden; overscroll-behavior: none;
+                -webkit-tap-highlight-color: transparent;
+            }
+            body { position: fixed; inset: 0; min-height: 0; }
+            .screen, .game {
+                width: 100%; height: 100vh; height: 100dvh;
+                min-height: 0; overflow: hidden;
+            }
+            .game {
+                display: grid;
+                grid-template-rows: 40px minmax(0, 1fr) 2.8em auto auto auto 2.8em;
+                gap: 6px;
+                --card-h: clamp(82px, 20dvh, 142px);
+                --pile-h: clamp(88px, 24dvh, 166px);
+            }
+            .game > * { min-width: 0; }
+            .arena {
+                min-height: 0; height: 100%; overflow: hidden;
+                grid-template-rows: minmax(0, 42fr) minmax(0, 58fr);
+            }
+            .arena .avatar { width: clamp(26px, 8dvh, 76px); height: clamp(26px, 8dvh, 76px); }
+            .arena .bot { padding: 2px; }
+            .arena .backs { height: clamp(15px, 3.5dvh, 36px); margin: 2px auto; }
+            .arena .mini { height: clamp(14px, 3.3dvh, 33px); }
+            .arena .card { height: var(--pile-h); width: calc(var(--pile-h) * .675); }
+            .hand {
+                height: calc(var(--card-h) + 20px); min-height: 0;
+                overflow-x: auto; overflow-y: hidden;
+                overscroll-behavior: contain; touch-action: pan-x;
+                padding: 10px 6px;
+            }
+            .hand .card { height: var(--card-h); width: calc(var(--card-h) * .675); }
+            .dialog { max-height: calc(100dvh - 32px); overscroll-behavior: contain; }
+            #status, #log { overflow: hidden; }
+            @media (max-width: 600px) {
+                .game { grid-template-rows: 72px minmax(0, 1fr) 2.8em auto auto auto 2.8em; gap: 4px; }
+                .arena { grid-template-rows: minmax(0, 45fr) minmax(0, 55fr); }
+                .arena .avatar { width: clamp(26px, 7dvh, 54px); height: clamp(26px, 7dvh, 54px); }
+                .arena .card { height: clamp(78px, 17dvh, 126px); width: calc(clamp(78px, 17dvh, 126px) * .675); }
+                .game { --card-h: clamp(78px, 16dvh, 118px); }
+            }
+            @media (max-height: 650px) {
+                .game { padding: 5px 8px; gap: 3px; grid-template-rows: 36px minmax(0, 1fr) 2.5em auto auto auto 2.5em; }
+                #status, #log { height: 2.5em; min-height: 2.5em; font-size: 12px; }
+                .game .btn { padding: 5px 10px; font-size: 12px; }
+                .arena .avatar { width: 30px; height: 30px; }
+                .arena .bot { font-size: 11px; }
+                .arena .card { height: clamp(64px, 16dvh, 105px); width: calc(clamp(64px, 16dvh, 105px) * .675); }
+                .game { --card-h: clamp(64px, 15dvh, 100px); }
+                .screen .menu { margin: 12px 0; }
+                .screen .tile { min-height: 80px; padding: 8px; }
+                .screen h1 { font-size: clamp(28px, 8dvh, 65px); }
+                .screen h2 { margin: 8px 0; }
+            }
+            @media (max-height: 650px) and (max-width: 600px) {
+                .game { grid-template-rows: 72px minmax(0, 1fr) 2.5em auto auto auto 2.5em; }
+            }
+            @media (max-height: 480px) and (orientation: landscape) {
+                .game { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 36px minmax(0, 1fr) auto auto auto; }
+                .game > .bar:first-child { grid-column: 1 / -1; grid-row: 1; grid-template-columns: minmax(0,1fr) minmax(0,1fr) 145px auto; grid-template-rows: 36px; }
+                .game > .bar:first-child > * { grid-area: auto !important; }
+                .game > .arena { grid-column: 1; grid-row: 2 / 5; }
+                .game > #status { grid-column: 2; grid-row: 3; }
+                .game > .controls { grid-column: 2; grid-row: 4; }
+                .game > .bar:nth-of-type(5) { grid-column: 2; grid-row: 2; align-self: start; }
+                .game > .hand { grid-column: 2; grid-row: 2; align-self: center; margin-top: 20px; }
+                .game > #log { grid-column: 1 / -1; grid-row: 5; }
+                .arena { grid-template-columns: repeat(3,minmax(0,1fr)); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+                .arena .left { grid-column: 1; grid-row: 1; }
+                .arena .right { grid-column: 3; grid-row: 1; }
+                .arena .center { grid-column: 1 / -1; grid-row: 2; }
+                .game { --card-h: clamp(70px, 28dvh, 115px); }
+                .arena .card { height: clamp(65px, 25dvh, 105px); width: calc(clamp(65px, 25dvh, 105px) * .675); }
+            }
         </style>
     </head>
 
